@@ -1,10 +1,10 @@
-0 EMPTY
-1 WOOD
-2 ROCK
-3 SEEDS
-4 MILK
-5 BREAD
-6 WOOL
-7 IRON
-8 GOLD
-9 FISH
+Пусто
+Дерево
+Камень
+Семена
+Молоко
+Хлеб
+Шерсть
+Железо
+Золото
+Рыба
