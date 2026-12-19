@@ -5,6 +5,7 @@
 *.so
 *.dll
 farmer
+game
 
 .vscode/
 .vs/
@@ -26,3 +27,4 @@ desktop.ini
 
 output.txt
 diary.txt
+save.txt
