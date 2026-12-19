@@ -1,4 +1,5 @@
 #include "map.h"
+#include <time.h>
 
 Map* create_map(int w, int h, int floor_num) {
     Map* m = (Map*)malloc(sizeof(Map));
@@ -191,6 +192,10 @@ void start_adventure(Player* p, int* current_day, int* current_time, char item_n
                 strcpy(event_msg, "Ловушка! Вас телепортировало в случайное место.");
             }
             else if (m->grid[ny][nx] == UP) {
+                time_t now = time(NULL);
+                double elapsed = difftime(now, floor_start);
+                if (elapsed < p->stats.min_floor_time) p->stats.min_floor_time = elapsed;
+                
                 printf("Переход на следующий этаж! Нажмите Enter...\n"); getchar();
                 depth++;
                 *current_time += TIME_PER_FLOOR;
