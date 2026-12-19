@@ -66,9 +66,12 @@ void interact_entity(Player* p, Entity* e, int depth, int* res_count, int* mon_c
     if (e->type == ENT_TREE || e->type == ENT_ROCK) {
         int dmg = calculate_damage(p->attack, e->defense);
         e->hp -= dmg;
+        if (dmg > p->stats.max_dmg_dealt) p->stats.max_dmg_dealt = dmg;
         if (e->hp <= 0) {
             e->is_alive = 0;
             (*res_count)++;
+            if (e->type == ENT_TREE) p->stats.trees_gathered++;
+            else p->stats.rocks_gathered++;
             if (add_item_to_inventory(p, e->drop_item_id)) {
                 sprintf(event_msg, "Вы разрушили объект и получили предмет (ID: %d)!", e->drop_item_id);
             } else {
@@ -77,29 +80,33 @@ void interact_entity(Player* p, Entity* e, int depth, int* res_count, int* mon_c
         } else {
             sprintf(event_msg, "Вы ударили объект на %d урона. Осталось HP: %d", dmg, e->hp);
         }
-    } 
+    }
     else if (e->type == ENT_HEAL) {
         p->hp += HEAL_HP_AMOUNT; if (p->hp > p->max_hp) p->hp = p->max_hp;
         p->stamina += HEAL_STAMINA_AMOUNT; if (p->stamina > p->max_stamina) p->stamina = p->max_stamina;
         e->is_alive = 0;
+        p->stats.medkits_collected++;
         sprintf(event_msg, "Вы подобрали целебный дар! HP и силы восстановлены.");
-    } 
+    }
     else if (e->type == ENT_MONSTER) {
         int p_dmg = calculate_damage(p->attack, e->defense);
         e->hp -= p_dmg;
-        
+        if (p_dmg > p->stats.max_dmg_dealt) p->stats.max_dmg_dealt = p_dmg;
+
         if (e->hp <= 0) {
             e->is_alive = 0;
             (*mon_count)++;
+            p->stats.monsters_defeated++;
             p->gold += MONSTER_GOLD_MULT * depth;
             add_item_to_inventory(p, e->drop_item_id);
             sprintf(event_msg, "Монстр побежден! Вы получили золото и трофей.");
         } else {
             int m_dmg = calculate_damage(e->attack, p->defense);
             p->hp -= m_dmg;
+            if (m_dmg > p->stats.max_dmg_taken) p->stats.max_dmg_taken = m_dmg;
             sprintf(event_msg, "Вы нанесли %d урона. Монстр ударил в ответ на %d!", p_dmg, m_dmg);
         }
-    } 
+    }
     else if (e->type == ENT_CHEST) {
         if (rand() % 100 < MIMIC_CHANCE) {
             e->type = ENT_MONSTER;
@@ -110,10 +117,11 @@ void interact_entity(Player* p, Entity* e, int depth, int* res_count, int* mon_c
             sprintf(event_msg, "СУНДУК ОКАЗАЛСЯ МИМИКОМ! Готовьтесь к бою!");
         } else {
             p->gold += CHEST_GOLD_MULT * depth;
-            add_item_to_inventory(p, ITEM_ID_TREE); 
+            add_item_to_inventory(p, ITEM_ID_TREE);
             p->hp += CHEST_HP_AMOUNT; if (p->hp > p->max_hp) p->hp = p->max_hp;
             e->is_alive = 0;
             sprintf(event_msg, "В сундуке был клад! Золото, предмет и лечение.");
         }
     }
 }
+
