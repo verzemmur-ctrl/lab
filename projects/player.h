@@ -22,12 +22,27 @@
 #define TIME_PER_FLOOR 1
 #define FAINT_PENALTY_DIV 2
 
+#define INF_FLOOR_TIME 1e9
+
 typedef enum {
     DIR_NONE = 0, DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT, DIR_QUIT
 } Direction;
 
 typedef enum { EFFECT_NONE, EFFECT_STRAIN, EFFECT_POISON, EFFECT_VIGOR } StatusEffect;
 typedef struct { StatusEffect type; int duration; } Buff;
+
+typedef struct {
+    unsigned long total_steps;
+    unsigned long trees_gathered;
+    unsigned long rocks_gathered;
+    unsigned long medkits_collected;
+    unsigned long monsters_defeated;
+    int max_depth;
+    int max_dmg_dealt;
+    int max_dmg_taken;
+    double min_floor_time;
+    double total_play_time;
+} Stats;
 
 typedef struct {
     char name[NAME_LEN];
@@ -38,10 +53,13 @@ typedef struct {
     int attack, defense;
     int inventory[INV_SIZE];
     Buff active_buff;
+    Stats stats;
 } Player;
 
 Player* create_player();
 void free_player(Player* p);
+void reset_stats(Stats* s);
+void print_stats(const Stats* s);
 void show_inventory(Player* p, char item_names[MAX_ITEMS][NAME_LEN]);
 void find_item(Player* p, char item_names[MAX_ITEMS][NAME_LEN]);
 void invert_inventory(Player* p, char item_names[MAX_ITEMS][NAME_LEN]);
