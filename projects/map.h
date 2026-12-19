@@ -12,6 +12,7 @@
 #define MAP_SIZE_MIN 7
 #define MAP_SIZE_MAX 15
 #define MAX_TRAPS 3
+#define EVENT_MSG_LEN 128
 
 typedef struct {
     char **grid;
