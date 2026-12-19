@@ -8,6 +8,7 @@
 #include "map.h"
 #include "save.h"
 
+#define MENU_EXIT 0
 #define MENU_SAVE 101
 #define MENU_LOAD 102
 #define MENU_STATS 103
@@ -36,24 +37,22 @@ static void sync_play_time(GameState* gs) {
 
 static int read_menu_choice() {
     char buf[STR_LEN];
-    while (fgets(buf, sizeof(buf), stdin)) {
-        buf[strcspn(buf, "\r\n")] = '\0';
-        if (strlen(buf) == 0) continue;
+    while (1) {
+        if (fgets(buf, sizeof(buf), stdin)) {
+            buf[strcspn(buf, "\r\n")] = '\0';
+            if (strlen(buf) == 0) continue;
+            if ((strlen(buf) == 1) && (buf[0] == 's' || buf[0] == 'S')) return MENU_SAVE;
+            if ((strlen(buf) == 1) && (buf[0] == 'l' || buf[0] == 'L')) return MENU_LOAD;
+            if ((strlen(buf) == 1) && (buf[0] == 'p' || buf[0] == 'P')) return MENU_STATS;
 
-        if (strlen(buf) == 1) {
-            char c = tolower((unsigned char)buf[0]);
-            if (c == 's') return MENU_SAVE;
-            if (c == 'l') return MENU_LOAD;
-            if (c == 'p') return MENU_STATS;
+            char* endptr = NULL;
+            long val = strtol(buf, &endptr, 10);
+            if (endptr && *endptr == '\0' && val >= 0 && val <= 10) {
+                return (int)val;
+            }
         }
-
-        char* end = NULL;
-        long v = strtol(buf, &end, 10);
-        if (end != buf && *end == '\0' && v >= 0 && v <= 10) return (int)v;
-
         printf("Ошибка ввода. Введите пункт меню: ");
     }
-    return 0;
 }
 
 static void handle_create_player(GameState* gs) {
@@ -65,7 +64,7 @@ static void handle_create_player(GameState* gs) {
         gs->player = NULL;
     }
     gs->player = create_player();
-    gs->se
+    gs->session_tick = time(NULL);
 }
 
 static void handle_start_adventure(GameState* gs) {
@@ -113,17 +112,18 @@ int main(int argc, char* argv[]) {
 
     load_items(gs.item_names);
 
+    // Быстрая загрузка через аргументы командной строки: ./game save.txt
     if (argc > 1 && argv[1] != NULL) {
         strncpy(gs.save_path, argv[1], sizeof(gs.save_path) - 1);
         gs.save_path[sizeof(gs.save_path) - 1] = '\0';
-        printf("Быстрая загрузка из '%s'...\n", gs.save_path);
+        printf("Попытка быстрой загрузки из файла: %s\n", gs.save_path);
         gs.player = load_player_from_file(gs.save_path, &gs.current_day, &gs.current_time);
         gs.session_tick = time(NULL);
     }
 
     int choice = -1;
 
-    while (choice != 0) {
+    while (choice != MENU_EXIT) {
         sync_play_time(&gs);
 
         if (gs.player) {
@@ -141,19 +141,46 @@ int main(int argc, char* argv[]) {
             printf("Сначала создайте персонажа!\n");
             continue;
         }
-        
+
         switch (choice) {
-            case 0:  printf("Выход...\n"); if (gs.player) free_player(gs.player); break;
-            case 1:  handle_create_player(&gs); break;
-            case 2:  print_player_card(gs.player, gs.current_day, gs.current_time, gs.item_names); break;
-            case 3:  time_menu(&gs.current_day, &gs.current_time, &gs.player->hp, &gs.player->max_hp, &gs.player->stamina, &gs.player->max_stamina); break;
-            case 4:  show_inventory(gs.player, gs.item_names); break;
-            case 5:  find_item(gs.player, gs.item_names); break;
-            case 6:  invert_inventory(gs.player, gs.item_names); break;
-            case 7:  put_item_in_slot(gs.player); break;
-            case 8:  parse_config(); break;
-            case 9:  save_diary(gs.player->name, gs.current_day, gs.current_time, gs.player->inventory, INV_SIZE, gs.item_names, 1, 0, 0); break;
-            case 10: handle_start_adventure(&gs); break;
+            case MENU_EXIT:
+                printf("Выход...\n");
+                sync_play_time(&gs);
+                if (gs.player) { free_player(gs.player); gs.player = NULL; }
+                break;
+            case 1:
+                handle_create_player(&gs);
+                break;
+            case 2:
+                print_player_card(gs.player, gs.current_day, gs.current_time, gs.item_names);
+                break;
+            case 3:
+                time_menu(&gs.current_day, &gs.current_time,
+                          &gs.player->hp, &gs.player->max_hp,
+                          &gs.player->stamina, &gs.player->max_stamina);
+                break;
+            case 4:
+                show_inventory(gs.player, gs.item_names);
+                break;
+            case 5:
+                find_item(gs.player, gs.item_names);
+                break;
+            case 6:
+                invert_inventory(gs.player, gs.item_names);
+                break;
+            case 7:
+                put_item_in_slot(gs.player);
+                break;
+            case 8:
+                parse_config();
+                break;
+            case 9:
+                save_diary(gs.player->name, gs.current_day, gs.current_time,
+                           gs.player->inventory, INV_SIZE, gs.item_names, 1, 0, 0);
+                break;
+            case 10:
+                handle_start_adventure(&gs);
+                break;
             case MENU_SAVE:
                 sync_play_time(&gs);
                 save_player_to_file(gs.player, gs.current_day, gs.current_time, gs.save_path);
@@ -190,7 +217,6 @@ int main(int argc, char* argv[]) {
                 break;
         }
     }
+
     return 0;
 }
-
-
