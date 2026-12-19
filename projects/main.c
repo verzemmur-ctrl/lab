@@ -121,6 +121,27 @@ int main(int argc, char* argv[]) {
         gs.session_tick = time(NULL);
     }
 
+    int choice = -1;
+
+    while (choice != 0) {
+        sync_play_time(&gs);
+
+        if (gs.player) {
+            printf("\nФермер: %s | День: %d, Время: %02d:00\n",
+                   gs.player->name, gs.current_day, gs.current_time);
+        } else {
+            printf("\n[!] Персонаж не создан\n");
+        }
+
+        print_menu();
+        choice = read_menu_choice();
+
+        if (((choice >= 2 && choice <= 7) || choice == 9 || choice == 10 ||
+             choice == MENU_SAVE || choice == MENU_LOAD || choice == MENU_STATS) && !gs.player) {
+            printf("Сначала создайте персонажа!\n");
+            continue;
+        }
+        
         switch (choice) {
             case 0:  printf("Выход...\n"); if (gs.player) free_player(gs.player); break;
             case 1:  handle_create_player(&gs); break;
@@ -133,7 +154,40 @@ int main(int argc, char* argv[]) {
             case 8:  parse_config(); break;
             case 9:  save_diary(gs.player->name, gs.current_day, gs.current_time, gs.player->inventory, INV_SIZE, gs.item_names, 1, 0, 0); break;
             case 10: handle_start_adventure(&gs); break;
-            default: printf("Нет такого пункта.\n");
+            case MENU_SAVE:
+                sync_play_time(&gs);
+                save_player_to_file(gs.player, gs.current_day, gs.current_time, gs.save_path);
+                break;
+            case MENU_LOAD: {
+                char fname[STR_LEN];
+                printf("Введите имя файла для загрузки (Enter = %s): ", gs.save_path);
+                if (fgets(fname, sizeof(fname), stdin)) {
+                    fname[strcspn(fname, "\r\n")] = '\0';
+                }
+                const char* target = (strlen(fname) > 0) ? fname : gs.save_path;
+
+                int load_day = 1, load_hour = 8;
+                Player* loaded = load_player_from_file(target, &load_day, &load_hour);
+                if (loaded) {
+                    if (gs.player) {
+                        sync_play_time(&gs);
+                        free_player(gs.player);
+                    }
+                    gs.player = loaded;
+                    gs.current_day = load_day;
+                    gs.current_time = load_hour;
+                    gs.session_tick = time(NULL);
+                    strncpy(gs.save_path, target, sizeof(gs.save_path) - 1);
+                }
+                break;
+            }
+            case MENU_STATS:
+                sync_play_time(&gs);
+                print_stats(&gs.player->stats);
+                break;
+            default:
+                printf("Нет такого пункта.\n");
+                break;
         }
     }
     return 0;
